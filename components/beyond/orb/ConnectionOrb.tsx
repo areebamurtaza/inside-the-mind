@@ -276,30 +276,32 @@ export function ConnectionOrb() {
         style={{ x: orbX, y: orbY, width: CANVAS_SIZE, height: CANVAS_SIZE }}
         className="relative flex items-center justify-center"
       >
-        
-        {/* ── 1. The Morphing Particle Swarm ── */}
-        {/* These particles are hidden at the start, then explode outward to form the geometric shapes */}
-        <div className="absolute inset-0">
-          {particles.map((particle) => (
-            <MorphingParticleNode
-              key={`p-${particle.id}`}
-              particle={particle}
-              progress={smoothProgress}
-              breakpoints={BREAKPOINTS}
-            />
-          ))}
-        </div>
+        {/* Responsive wrapper to perfectly scale all coordinates and sizes for mobile */}
+        <div className="w-full h-full relative flex items-center justify-center scale-[0.35] sm:scale-[0.65] lg:scale-100 transition-transform duration-700 pointer-events-none">
+          
+          {/* ── 1. The Morphing Particle Swarm ── */}
+          {/* These particles are hidden at the start, then explode outward to form the geometric shapes */}
+          <div className="absolute inset-0">
+            {particles.map((particle) => (
+              <MorphingParticleNode
+                key={`p-${particle.id}`}
+                particle={particle}
+                progress={smoothProgress}
+                breakpoints={BREAKPOINTS}
+              />
+            ))}
+          </div>
 
-        {/* ── 2. The Core Crystal Sphere ── */}
-        {/* This represents the initial state before shattering, and the final state after collapse */}
-        <motion.div
-          style={{
-            scale: coreScale,
-            opacity: coreOpacity,
-            position: 'absolute',
-          }}
-          className="flex items-center justify-center"
-        >
+          {/* ── 2. The Core Crystal Sphere ── */}
+          {/* This represents the initial state before shattering, and the final state after collapse */}
+          <motion.div
+            style={{
+              scale: coreScale,
+              opacity: coreOpacity,
+              position: 'absolute',
+            }}
+            className="flex items-center justify-center"
+          >
           {/* Ambient glow halo */}
           <motion.div
             style={{
@@ -380,6 +382,7 @@ export function ConnectionOrb() {
             }}
           />
         </motion.div>
+        </div>
       </motion.div>
     </div>
   );

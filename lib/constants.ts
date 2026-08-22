@@ -13,3 +13,12 @@ export const CHAPTERS: ChapterMeta[] = [
   { index: '09', id: 'question', label: 'THE QUESTION', title: 'WHAT MAKES US HUMAN?' },
   { index: '10', id: 'end', label: 'END', title: 'YOU MADE IT THIS FAR.' },
 ];
+
+export const BEYOND_CHAPTERS: ChapterMeta[] = [
+  { index: '01', id: 'beyond-self', label: 'SELF', title: 'ONE POINT.' },
+  { index: '02', id: 'beyond-perception', label: 'PERCEPTION', title: 'SIGNAL RECEIVED.' },
+  { index: '03', id: 'beyond-connection', label: 'CONNECTION', title: 'NETWORK FORMING.' },
+  { index: '04', id: 'beyond-world', label: 'WORLD', title: 'FIELD EXPANDING.' },
+  { index: '05', id: 'beyond-possibility', label: 'POSSIBILITY', title: 'REORGANIZING.' },
+  { index: '06', id: 'beyond-infinity', label: 'INFINITY', title: 'NO EDGE.' },
+];

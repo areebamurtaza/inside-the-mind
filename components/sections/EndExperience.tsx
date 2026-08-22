@@ -49,19 +49,16 @@ export function EndExperience() {
           <div className="lg:col-span-5 flex items-center justify-start lg:justify-end">
             <motion.button
               onClick={handleBeginAgain}
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.94 }}
-              className="group relative w-40 h-40 sm:w-48 sm:h-48 rounded-full glass-interactive flex flex-col items-center justify-center gap-2 cursor-pointer transition-all hover:border-violet-400/80 shadow-[0_0_40px_rgba(139,92,246,0.3)]"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="group relative px-8 py-3.5 rounded-full border border-white/10 bg-[#0a0a0f]/50 backdrop-blur-md flex items-center gap-4 overflow-hidden transition-all duration-500 hover:border-violet-500/50 hover:bg-violet-500/10 hover:shadow-[0_0_30px_rgba(139,92,246,0.2)] cursor-pointer"
             >
-              <div 
-                className="absolute inset-0 rounded-full border border-dashed border-violet-400/40 group-hover:animate-spin pointer-events-none" 
-                style={{ animationDuration: '8s' }} 
-              />
-              <span className="text-2xl sm:text-3xl text-violet-300 transition-transform duration-300 group-hover:-rotate-90 group-hover:scale-110">
-                ↻
-              </span>
-              <span className="font-mono text-[10px] tracking-widest uppercase text-[#ededf0] font-semibold">
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-[150%] group-hover:translate-x-[150%] transition-transform duration-1000 ease-in-out" />
+              <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#8a8a98] group-hover:text-white transition-colors font-medium">
                 BEGIN AGAIN
+              </span>
+              <span className="text-violet-400/70 group-hover:text-violet-300 group-hover:rotate-180 transition-all duration-700 text-xs">
+                ↻
               </span>
             </motion.button>
           </div>

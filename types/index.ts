@@ -1,15 +1,4 @@
-export type ChapterId = 
-  | 'entry'
-  | 'thought'
-  | 'memory'
-  | 'emotion'
-  | 'imagination'
-  | 'dream'
-  | 'chaos'
-  | 'silence'
-  | 'self'
-  | 'question'
-  | 'end';
+export type ChapterId = string;
 
 export interface ChapterMeta {
   index: string;

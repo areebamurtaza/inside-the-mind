@@ -2,7 +2,8 @@
 
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CHAPTERS } from '@/lib/constants';
+import { usePathname } from 'next/navigation';
+import { CHAPTERS, BEYOND_CHAPTERS } from '@/lib/constants';
 
 interface MenuOverlayProps {
   isOpen: boolean;
@@ -10,6 +11,13 @@ interface MenuOverlayProps {
 }
 
 export function MenuOverlay({ isOpen, onClose }: MenuOverlayProps) {
+  const pathname = usePathname();
+  const isBeyond = pathname === '/beyond';
+  
+  const activeChapters = isBeyond ? BEYOND_CHAPTERS : CHAPTERS;
+  const indexTitle = isBeyond ? 'BEYOND THE MIND // 06 HORIZONS' : 'CONSCIOUSNESS INDEX // 11 HORIZONS';
+  const footerText = isBeyond ? 'BEYOND THE MIND' : 'INSIDE THE MIND';
+
   // Listen for Escape key to dismiss overlay
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -23,10 +31,13 @@ export function MenuOverlay({ isOpen, onClose }: MenuOverlayProps) {
 
   const handleChapterClick = (id: string) => {
     onClose();
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+    // Use setTimeout to allow the overlay to close before scrolling
+    setTimeout(() => {
+      const element = document.getElementById(id);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 100);
   };
 
   return (
@@ -44,22 +55,22 @@ export function MenuOverlay({ isOpen, onClose }: MenuOverlayProps) {
         >
           {/* Overlay Top Bar */}
           <div className="flex items-center justify-between w-full max-w-6xl mx-auto">
-            <span className="font-mono text-xs tracking-widest uppercase text-[#8a8a98]">
-              CONSCIOUSNESS INDEX // 11 HORIZONS
+            <span className="font-mono text-[10px] sm:text-xs tracking-widest uppercase text-[#8a8a98]">
+              {indexTitle}
             </span>
             <button
               onClick={onClose}
               aria-label="Close Index"
-              className="group px-4 py-2 rounded-full border border-white/20 hover:border-white/40 text-xs font-mono tracking-widest text-[#ededf0] transition-colors cursor-pointer"
+              className="group px-4 py-2 rounded-full border border-white/20 hover:border-white/40 text-[10px] sm:text-xs font-mono tracking-widest text-[#ededf0] transition-colors cursor-pointer"
             >
               CLOSE [ESC]
             </button>
           </div>
 
-          {/* Chapter Navigation Grid */}
+          {/* Chapter Navigation Grid - Restyled to be highly editorial and precise */}
           <nav className="my-auto w-full max-w-4xl mx-auto py-12">
             <ul className="flex flex-col gap-3 sm:gap-4 list-none">
-              {CHAPTERS.map((chapter, idx) => (
+              {activeChapters.map((chapter, idx) => (
                 <motion.li
                   key={chapter.id}
                   initial={{ opacity: 0, x: -25 }}
@@ -69,18 +80,24 @@ export function MenuOverlay({ isOpen, onClose }: MenuOverlayProps) {
                 >
                   <button
                     onClick={() => handleChapterClick(chapter.id)}
-                    className="group w-full flex items-center justify-between py-2 sm:py-3 border-b border-white/5 hover:border-violet-500/40 text-left transition-colors cursor-pointer"
+                    className="group w-full flex flex-col sm:flex-row sm:items-center justify-between py-3 sm:py-4 border-b border-white/5 hover:border-violet-500/40 text-left transition-colors cursor-pointer gap-2"
                   >
-                    <div className="flex items-center gap-4 sm:gap-8">
-                      <span className="font-mono text-xs sm:text-sm text-[#8b5cf6] font-semibold">
+                    <div className="flex items-start sm:items-center gap-4 sm:gap-12 w-full">
+                      <span className="font-mono text-[10px] sm:text-xs text-[#8b5cf6] font-semibold mt-0.5 sm:mt-0">
                         {chapter.index}
                       </span>
-                      <span className="font-display text-xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#8a8a98] group-hover:text-[#ededf0] group-hover:translate-x-2 transition-all duration-300">
-                        {chapter.label}
-                      </span>
+                      
+                      <div className="flex flex-col gap-1.5 w-full">
+                        <span className="font-mono text-sm sm:text-base tracking-[0.2em] text-[#8a8a98] group-hover:text-white group-hover:translate-x-2 transition-all duration-300 uppercase">
+                          {chapter.label}
+                        </span>
+                        <span className="font-sans text-[10px] sm:text-xs text-[#4f4f60] group-hover:text-violet-200 transition-colors">
+                          {chapter.title}
+                        </span>
+                      </div>
                     </div>
 
-                    <span className="font-mono text-[11px] text-[#4f4f60] group-hover:text-violet-300 hidden md:inline transition-colors tracking-widest uppercase">
+                    <span className="font-mono text-[10px] text-[#4f4f60] group-hover:text-violet-300 hidden md:inline transition-colors tracking-widest uppercase flex-shrink-0">
                       ENTER →
                     </span>
                   </button>
@@ -90,9 +107,9 @@ export function MenuOverlay({ isOpen, onClose }: MenuOverlayProps) {
           </nav>
 
           {/* Overlay Footer Note */}
-          <div className="w-full max-w-6xl mx-auto flex items-center justify-between text-xs font-mono text-[#4f4f60] tracking-widest">
-            <span>INSIDE THE MIND</span>
-            <span>SELECT A FREQUENCY TO TELEPORT</span>
+          <div className="w-full max-w-6xl mx-auto flex items-center justify-between text-[10px] sm:text-xs font-mono text-[#4f4f60] tracking-widest">
+            <span>{footerText}</span>
+            <span className="hidden sm:inline">SELECT A FREQUENCY TO TELEPORT</span>
           </div>
         </motion.div>
       )}
