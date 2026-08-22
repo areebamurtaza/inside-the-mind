@@ -61,46 +61,14 @@ export function SectionConnection() {
 
         {/* Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 my-auto w-full items-center py-8">
-          {/* Left: Network status panel */}
+          {/* Left: Orb territory / Negative Space */}
           <motion.div
             style={{ opacity: panelOpacity, y: panelY }}
-            className="lg:col-span-5 flex flex-col gap-5"
+            className="lg:col-span-5 flex flex-col items-start justify-center h-48"
           >
-            {/* Minimal network diagram made of pure CSS/borders */}
-            <div className="relative w-full h-48 glass-organic rounded-3xl border border-white/10 overflow-hidden flex items-center justify-center">
-              <div className="absolute inset-4 font-mono text-[9px] text-[#4f4f60] tracking-widest top-4 left-4">
-                NETWORK TOPOLOGY // LIVE
-              </div>
-
-              {/* CSS dot grid suggesting a network */}
-              {[
-                { x: '30%', y: '40%', glow: 'bg-white' },
-                { x: '55%', y: '30%', glow: 'bg-cyan-300' },
-                { x: '70%', y: '55%', glow: 'bg-white' },
-                { x: '40%', y: '65%', glow: 'bg-violet-300' },
-                { x: '60%', y: '70%', glow: 'bg-white' },
-              ].map((dot, i) => (
-                <motion.div
-                  key={i}
-                  animate={{ opacity: [0.3, 0.9, 0.3], scale: [0.8, 1.2, 0.8] }}
-                  transition={{ duration: 2.5 + i * 0.6, repeat: Infinity, delay: i * 0.4, ease: 'easeInOut' }}
-                  className={`absolute w-2 h-2 rounded-full ${dot.glow} shadow-[0_0_8px_currentColor]`}
-                  style={{ left: dot.x, top: dot.y }}
-                />
-              ))}
-
-              {/* SVG connection lines between the dots */}
-              <svg className="absolute inset-0 w-full h-full overflow-visible pointer-events-none opacity-30">
-                <line x1="30%" y1="40%" x2="55%" y2="30%" stroke="rgba(200,210,230,0.6)" strokeWidth="0.5" />
-                <line x1="55%" y1="30%" x2="70%" y2="55%" stroke="rgba(200,210,230,0.6)" strokeWidth="0.5" />
-                <line x1="70%" y1="55%" x2="60%" y2="70%" stroke="rgba(200,210,230,0.6)" strokeWidth="0.5" />
-                <line x1="40%" y1="65%" x2="60%" y2="70%" stroke="rgba(200,210,230,0.6)" strokeWidth="0.5" />
-                <line x1="30%" y1="40%" x2="40%" y2="65%" stroke="rgba(200,210,230,0.6)" strokeWidth="0.5" />
-              </svg>
-
-              <div className="absolute bottom-4 right-4 font-mono text-[8px] text-emerald-400 tracking-widest">
-                CONNECTIONS: FORMING
-              </div>
+            <div className="flex flex-col gap-2 font-mono text-[9px] text-[#4f4f60] tracking-widest uppercase">
+              <span>LATTICE STRUCTURAL INTEGRITY // 100%</span>
+              <span className="text-emerald-400">GEOMETRY: LOCKED</span>
             </div>
           </motion.div>
 

@@ -5,43 +5,67 @@ import { motion, useScroll, useTransform, useSpring, MotionValue } from 'motion/
 import { useIsMounted } from '@/lib/animations';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
-interface ConnectionParticle {
+interface MorphParticle {
   id: number;
-  ring: 'inner' | 'middle' | 'outer';
-  angle: number;       // radians
-  radius: number;      // full-spread radius in px
-  x: number;           // spread x
-  y: number;           // spread y
+  color: string;
   size: number;
-  opacity: number;
+  baseOpacity: number;
+  blur: number;
+  diamond: { x: number; y: number };
+  torus: { x: number; y: number };
+  dna: { x: number; y: number };
+  galaxy: { x: number; y: number };
 }
 
-interface Connection {
-  from: number; // particle index
-  to: number;
-}
-
-// ── Deterministic PRNG (same as MindOrb — no Math.random in render) ────────────
+// ── Deterministic PRNG ─────────────────────────────────────────────────────────
 function seededRandom(seed: number) {
   const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
-// ── Standalone animated particle ───────────────────────────────────────────────
-function ParticleNode({
+// ── Morph Particle Component ───────────────────────────────────────────────────
+// This isolates the useTransform hooks per particle to maintain high performance.
+function MorphingParticleNode({
   particle,
-  fieldScale,
+  progress,
+  breakpoints,
 }: {
-  particle: ConnectionParticle;
-  fieldScale: MotionValue<number>;
+  particle: MorphParticle;
+  progress: MotionValue<number>;
+  breakpoints: number[];
 }) {
-  // Each particle's opacity pulses subtly: driven by fieldScale so they fade
-  // when the field collapses at the end.
-  const opacity = useTransform(fieldScale, (s) => {
-    const base = particle.opacity;
-    const presence = Math.min(1, s * 2.2); // fade in as field expands
-    return base * presence;
-  });
+  // Map the scroll progress through the 5 states:
+  // 0: Origin (0,0) -> Inside the orb
+  // 1: Diamond
+  // 2: Torus (Planetary Ring)
+  // 3: DNA (Double Helix)
+  // 4: Galaxy (Infinity)
+  // 5: Origin (0,0) -> Collapse back to point
+  const x = useTransform(
+    progress,
+    breakpoints,
+    [0, 0, particle.diamond.x, particle.torus.x, particle.dna.x, particle.galaxy.x, 0]
+  );
+  
+  const y = useTransform(
+    progress,
+    breakpoints,
+    [0, 0, particle.diamond.y, particle.torus.y, particle.dna.y, particle.galaxy.y, 0]
+  );
+
+  // Fade particles in as the orb shatters (between breakpoint 1 and 2)
+  // Fade them out at the very end (breakpoint 5 to 6)
+  const opacity = useTransform(
+    progress,
+    [
+      breakpoints[0],
+      breakpoints[1],
+      breakpoints[1] + 0.05,
+      breakpoints[5],
+      breakpoints[6],
+    ],
+    [0, 0, particle.baseOpacity, particle.baseOpacity, 0]
+  );
 
   return (
     <motion.div
@@ -49,116 +73,117 @@ function ParticleNode({
         position: 'absolute',
         left: '50%',
         top: '50%',
-        x: particle.x - particle.size / 2,
-        y: particle.y - particle.size / 2,
+        x,
+        y,
+        opacity,
         width: particle.size,
         height: particle.size,
-        opacity,
-        backgroundColor:
-          particle.ring === 'inner'
-            ? 'rgba(255,255,255,0.95)'
-            : particle.ring === 'middle'
-            ? 'rgba(220,225,235,0.75)'
-            : 'rgba(180,190,210,0.55)',
-        boxShadow:
-          particle.ring === 'inner'
-            ? `0 0 ${particle.size * 3}px rgba(255,255,255,0.6)`
-            : `0 0 ${particle.size * 2}px rgba(200,210,230,0.3)`,
+        backgroundColor: particle.color,
         borderRadius: '50%',
+        boxShadow: `0 0 ${particle.size * 2}px ${particle.color}`,
+        filter: particle.blur ? `blur(${particle.blur}px)` : 'none',
+        marginLeft: -particle.size / 2,
+        marginTop: -particle.size / 2,
         pointerEvents: 'none',
-        willChange: 'opacity',
+        willChange: 'transform, opacity',
       }}
     />
   );
 }
 
-// ── Build particle network ─────────────────────────────────────────────────────
-function buildNetwork(): { particles: ConnectionParticle[]; connections: Connection[] } {
-  const particles: ConnectionParticle[] = [];
+// ── Build Particle Network Coordinates ─────────────────────────────────────────
+function buildMorphNetwork(): MorphParticle[] {
+  const particles: MorphParticle[] = [];
+  const NUM_PARTICLES = 300;
+  const COLORS = ['#ffffff', '#f8fafc', '#e2e8f0', '#8b5cf6', '#38bdf8', '#34d399'];
 
-  // Inner ring — 6 particles, radius 72px
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2;
-    const r = 72 + (seededRandom(i * 3.1) - 0.5) * 10;
+  for (let i = 0; i < NUM_PARTICLES; i++) {
+    // 1. DIAMOND (Connection Stage)
+    let dx = 0, dy = 0;
+    const D_SIZE = 150;
+    
+    if (i % 3 === 0) {
+      // Inner filled diamond core
+      const u = (seededRandom(i * 1.4) - 0.5) * 2;
+      const v = (seededRandom(i * 1.5) - 0.5) * 2;
+      dx = (u + v) * D_SIZE * 0.7;
+      dy = (u - v) * D_SIZE * 0.7;
+    } else {
+      // Sharp outer edges of the diamond
+      const side = i % 4;
+      const t = seededRandom(i * 1.1); // 0 to 1 position along edge
+      if (side === 0) { dx = (1 - t) * D_SIZE; dy = t * D_SIZE; }
+      if (side === 1) { dx = -(1 - t) * D_SIZE; dy = t * D_SIZE; }
+      if (side === 2) { dx = -(1 - t) * D_SIZE; dy = -t * D_SIZE; }
+      if (side === 3) { dx = (1 - t) * D_SIZE; dy = -t * D_SIZE; }
+      // Subtle jitter to make the lines feel like glowing dust, not perfect vectors
+      dx += (seededRandom(i * 1.2) - 0.5) * 12;
+      dy += (seededRandom(i * 1.3) - 0.5) * 12;
+    }
+
+    // 2. TORUS / ORBITAL RING (World Stage)
+    let tx = 0, ty = 0;
+    const tAngle = seededRandom(i * 2.1) * Math.PI * 2;
+    // Create a main thick ring, and occasionally an inner/outer satellite ring
+    let tRadiusBase = 240;
+    if (i % 5 === 0) tRadiusBase = 120; // inner core ring
+    if (i % 7 === 0) tRadiusBase = 340; // distant sparse ring
+    
+    const tRadius = tRadiusBase + (seededRandom(i * 2.2) - 0.5) * 45;
+    tx = Math.cos(tAngle) * tRadius * 1.4; // stretch horizontally
+    ty = Math.sin(tAngle) * tRadius * 0.35; // squash vertically for 3D tilt
+
+    // 3. DNA HELIX (Possibility Stage)
+    let hx = 0, hy = 0;
+    // Spread along X axis from -300 to 300
+    hx = (seededRandom(i * 3.1) - 0.5) * 600;
+    const strand = i % 2;
+    const phase = strand * Math.PI; // offset by 180 degrees for opposite strand
+    const freq = 0.012;
+    const amplitude = 95;
+    
+    if (i % 8 === 0) {
+      // Connective "rungs" between strands
+      const step = seededRandom(i * 3.3);
+      const y0 = Math.sin(hx * freq) * amplitude;
+      const y1 = Math.sin(hx * freq + Math.PI) * amplitude;
+      hy = y0 + (y1 - y0) * step;
+      hx += (seededRandom(i * 3.4) - 0.5) * 10; // slightly jagged rungs
+    } else {
+      // Main backbone strands
+      hy = Math.sin(hx * freq + phase) * amplitude;
+      hy += (seededRandom(i * 3.2) - 0.5) * 18; // strand noise
+    }
+
+    // 4. GALAXY / INFINITY (Infinity Stage)
+    // Massive boundless expansion
+    const gAngle = seededRandom(i * 4.1) * Math.PI * 2;
+    // Exponential power spreads particles far to the edges
+    const gRadius = Math.pow(seededRandom(i * 4.2), 2.5) * 1200;
+    const gx = Math.cos(gAngle) * gRadius;
+    const gy = Math.sin(gAngle) * gRadius;
+
+    // Attributes
+    const color = COLORS[Math.floor(seededRandom(i * 5.1) * COLORS.length)];
+    const size = 1.5 + seededRandom(i * 5.2) * 3;
+    const baseOpacity = 0.3 + seededRandom(i * 5.3) * 0.7;
+    // 20% of particles are out of focus (cinematic macro depth-of-field)
+    const blur = seededRandom(i * 5.4) > 0.8 ? 2 + seededRandom(i * 5.5) * 3 : 0;
+
     particles.push({
       id: i,
-      ring: 'inner',
-      angle,
-      radius: r,
-      x: Math.cos(angle) * r,
-      y: Math.sin(angle) * r,
-      size: 2.8 + seededRandom(i * 7.3) * 1.4,
-      opacity: 0.9 + seededRandom(i * 2.1) * 0.1,
+      color,
+      size,
+      baseOpacity,
+      blur,
+      diamond: { x: dx, y: dy },
+      torus: { x: tx, y: ty },
+      dna: { x: hx, y: hy },
+      galaxy: { x: gx, y: gy },
     });
   }
 
-  // Middle ring — 10 particles, radius 155px
-  const innerCount = particles.length;
-  for (let i = 0; i < 10; i++) {
-    const angle = (i / 10) * Math.PI * 2 + 0.31;
-    const r = 155 + (seededRandom(i * 4.7 + 100) - 0.5) * 20;
-    particles.push({
-      id: innerCount + i,
-      ring: 'middle',
-      angle,
-      radius: r,
-      x: Math.cos(angle) * r,
-      y: Math.sin(angle) * r,
-      size: 1.8 + seededRandom(i * 5.3 + 50) * 1.2,
-      opacity: 0.65 + seededRandom(i * 3.3 + 20) * 0.2,
-    });
-  }
-
-  // Outer ring — 18 particles, radius 270px
-  const middleCount = particles.length;
-  for (let i = 0; i < 18; i++) {
-    const angle = (i / 18) * Math.PI * 2 + 0.17;
-    const r = 270 + (seededRandom(i * 3.9 + 200) - 0.5) * 35;
-    particles.push({
-      id: middleCount + i,
-      ring: 'outer',
-      angle,
-      radius: r,
-      x: Math.cos(angle) * r,
-      y: Math.sin(angle) * r,
-      size: 1.2 + seededRandom(i * 6.1 + 80) * 0.9,
-      opacity: 0.45 + seededRandom(i * 2.9 + 60) * 0.2,
-    });
-  }
-
-  // Build connections
-  const connections: Connection[] = [];
-
-  // Inner ring → each other (hexagonal loop)
-  for (let i = 0; i < 6; i++) {
-    connections.push({ from: i, to: (i + 1) % 6 });
-  }
-
-  // Inner → nearest middle (each inner connects to ~2 middle particles)
-  for (let i = 0; i < 6; i++) {
-    const nearestMiddle = innerCount + Math.round((i / 6) * 10) % 10;
-    const nextMiddle = innerCount + (Math.round((i / 6) * 10) + 1) % 10;
-    connections.push({ from: i, to: nearestMiddle });
-    connections.push({ from: i, to: nextMiddle });
-  }
-
-  // Middle ring → each other (decagonal loop)
-  for (let i = 0; i < 10; i++) {
-    connections.push({ from: innerCount + i, to: innerCount + (i + 1) % 10 });
-  }
-
-  // Middle → nearest outer
-  for (let i = 0; i < 10; i++) {
-    const nearestOuter = middleCount + Math.round((i / 10) * 18) % 18;
-    connections.push({ from: innerCount + i, to: nearestOuter });
-  }
-
-  // Outer ring — skip-connected (not all, gives organic feel)
-  for (let i = 0; i < 18; i += 2) {
-    connections.push({ from: middleCount + i, to: middleCount + (i + 1) % 18 });
-  }
-
-  return { particles, connections };
+  return particles;
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────────
@@ -168,100 +193,76 @@ export function ConnectionOrb() {
   const { scrollYProgress } = useScroll();
 
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 40,
+    stiffness: 45,
     damping: 18,
     mass: 0.9,
   });
 
-  const { particles, connections } = useMemo(() => buildNetwork(), []);
+  const particles = useMemo(() => buildMorphNetwork(), []);
 
-  // ── Scroll-driven transforms ──────────────────────────────────────────────
+  // Define the exact scroll breakpoints that trigger the shape shifts
+  const BREAKPOINTS = [
+    0,      // 0: SELF
+    0.15,   // 1: PERCEPTION
+    0.3,    // 2: CONNECTION (Diamond shatters into existence)
+    0.5,    // 3: WORLD (Expands into Planetary Torus)
+    0.7,    // 4: POSSIBILITY (Reorganizes into DNA Helix)
+    0.88,   // 5: INFINITY (Explodes into Galaxy)
+    1       // 6: COLLAPSE (Returns to Origin Point)
+  ];
 
-  // SELF(0) → PERCEPTION(0.15) → CONNECTION(0.3) → WORLD(0.5) → POSSIBILITY(0.65) → INFINITY(0.85) → COLLAPSE(1)
+  // ── Scroll-driven Core Transformations ───────────────────────────────────
 
-  // Whole-field scale: starts tiny, expands, then collapses
-  const fieldScale = useTransform(
+  // The central crystal orb scales up slightly as it builds energy, 
+  // vanishes completely when it shatters into the Diamond, 
+  // and finally reappears as the singularity at the end.
+  const coreScale = useTransform(
     smoothProgress,
-    [0,    0.15,  0.3,  0.5,  0.65, 0.82, 0.93, 1],
-    [0.18, 0.28,  0.55, 0.92, 1.2,  1.55, 0.35, 0.08]
+    [0, 0.15, 0.25, 0.28, 0.9, 0.95, 1],
+    [1, 1.08, 1.25, 0,    0,   0.4,  1]
   );
 
-  // Orb sphere scale: large when field is small, shrinks as field expands
-  const orbScale = useTransform(
+  const coreOpacity = useTransform(
     smoothProgress,
-    [0,   0.15, 0.3,  0.5,  0.65, 0.82, 0.93, 1],
-    [1,   1.08, 0.9,  0.65, 0.45, 0.28, 0.85, 1]
+    [0, 0.18, 0.25, 0.28, 0.9, 0.95, 1],
+    [1, 1,    1,    0,    0,   0.8,  1]
   );
 
-  // Orb opacity: fades as it recedes into the field
-  const orbOpacity = useTransform(
-    smoothProgress,
-    [0,   0.3,  0.65, 0.82, 1],
-    [0.98, 0.85, 0.6,  0.4,  0.92]
-  );
-
-  // Crystal sphere glow intensity
   const orbGlow = useTransform(
     smoothProgress,
-    [0,   0.15, 0.5,  0.82, 1],
-    [0.3, 0.55, 0.25, 0.15, 0.45]
+    [0, 0.15, 0.28, 0.9, 1],
+    [0.4, 0.7, 0, 0, 0.4]
   );
 
-  // Connection lines opacity: invisible at start/end, visible in CONNECTION → WORLD stages
-  const connectionOpacity = useTransform(
-    smoothProgress,
-    [0,   0.2,  0.35, 0.55, 0.78, 0.92, 1],
-    [0,   0,    0.7,  0.85, 0.55, 0.1,  0]
-  );
-
-  // Orb X position — subtle drift across the screen as user scrolls
+  // Orb X/Y positioning — dances left/right to stay in the negative space of each section's grid
+  // SELF(right) -> PERCEPTION(left) -> CONNECTION(right) -> WORLD(right) -> POSSIBILITY(left) -> INFINITY(center)
   const orbX = useTransform(
     smoothProgress,
-    [0,    0.2,   0.4,   0.6,   0.8,   1],
-    ['8vw', '15vw', '-5vw', '5vw', '0vw', '0vw']
+    BREAKPOINTS,
+    ['15vw', '-20vw', '15vw', '15vw', '-15vw', '0vw', '0vw']
   );
 
   const orbY = useTransform(
     smoothProgress,
-    [0,    0.2,    0.4,   0.6,   0.8,   1],
-    ['0vh', '-5vh', '4vh', '-3vh', '0vh', '0vh']
+    BREAKPOINTS,
+    ['0vh', '0vh', '4vh', '0vh', '-4vh', '0vh', '0vh']
   );
 
-  // Ripple ring (PERCEPTION stage)
-  const rippleScale = useTransform(smoothProgress, [0.1, 0.28, 0.4], [0.5, 2.2, 0.6]);
-  const rippleOpacity = useTransform(smoothProgress, [0.08, 0.18, 0.35], [0, 0.5, 0]);
+  // Ripple rings (PERCEPTION stage building energy before shatter)
+  const rippleScale = useTransform(smoothProgress, [0.05, 0.22, 0.28], [0.5, 2.8, 0.6]);
+  const rippleOpacity = useTransform(smoothProgress, [0.08, 0.18, 0.26], [0, 0.6, 0]);
 
-  // Second ripple ring (slightly delayed)
-  const ripple2Scale = useTransform(smoothProgress, [0.15, 0.33, 0.45], [0.5, 2.8, 0.5]);
-  const ripple2Opacity = useTransform(smoothProgress, [0.12, 0.24, 0.4], [0, 0.3, 0]);
+  const ripple2Scale = useTransform(smoothProgress, [0.1, 0.25, 0.28], [0.5, 3.4, 0.5]);
+  const ripple2Opacity = useTransform(smoothProgress, [0.12, 0.2, 0.27], [0, 0.3, 0]);
 
-  // SVG canvas size — large enough to contain all particles
-  const SVG_SIZE = 700; // px, centered
-  const HALF = SVG_SIZE / 2;
+  // SVG canvas size — large enough to prevent clipping
+  const CANVAS_SIZE = 1000;
 
-  // Static render before mount (SSR-safe)
   if (!mounted) {
     return (
-      <div
-        className="fixed inset-0 pointer-events-none flex items-center justify-center z-10 overflow-hidden"
-        aria-hidden="true"
-      >
-        <div className="relative w-[500px] h-[500px] flex items-center justify-center">
-          {/* Static crystal sphere shell */}
-          <div
-            className="absolute w-28 h-28 rounded-full pointer-events-none"
-            style={{
-              background:
-                'radial-gradient(circle at 35% 30%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 55%, transparent 75%)',
-              border: '1px solid rgba(255,255,255,0.28)',
-              boxShadow:
-                '0 0 40px 10px rgba(255,255,255,0.08), inset 0 0 20px rgba(255,255,255,0.12)',
-              backdropFilter: 'blur(8px)',
-            }}
-          >
-            <div className="w-3 h-3 rounded-full bg-white absolute top-[22%] left-[26%] shadow-[0_0_14px_5px_#ffffff]" />
-          </div>
-        </div>
+      <div className="fixed inset-0 pointer-events-none flex items-center justify-center z-10 overflow-hidden" aria-hidden="true">
+        {/* Placeholder for SSR to prevent hydration mismatch */}
+        <div className="w-3 h-3 rounded-full bg-white opacity-20 blur-sm" />
       </div>
     );
   }
@@ -272,58 +273,29 @@ export function ConnectionOrb() {
       aria-hidden="true"
     >
       <motion.div
-        style={{ x: orbX, y: orbY, width: SVG_SIZE, height: SVG_SIZE }}
+        style={{ x: orbX, y: orbY, width: CANVAS_SIZE, height: CANVAS_SIZE }}
         className="relative flex items-center justify-center"
       >
-        {/* ── Particle Field + Connections (scales as one unit) ── */}
-        <motion.div
-          style={{
-            scale: fieldScale,
-            position: 'absolute',
-            inset: 0,
-            transformOrigin: 'center center',
-          }}
-        >
-          {/* SVG Connection Lines */}
-          <svg
-            width={SVG_SIZE}
-            height={SVG_SIZE}
-            style={{ position: 'absolute', inset: 0, overflow: 'visible' }}
-          >
-            {connections.map((conn, idx) => {
-              const from = particles[conn.from];
-              const to = particles[conn.to];
-              if (!from || !to) return null;
-              return (
-                <motion.line
-                  key={`conn-${idx}`}
-                  x1={HALF + from.x}
-                  y1={HALF + from.y}
-                  x2={HALF + to.x}
-                  y2={HALF + to.y}
-                  stroke="rgba(200,210,230,0.9)"
-                  strokeWidth={0.5}
-                  style={{ opacity: connectionOpacity }}
-                />
-              );
-            })}
-          </svg>
-
-          {/* Particle Nodes */}
+        
+        {/* ── 1. The Morphing Particle Swarm ── */}
+        {/* These particles are hidden at the start, then explode outward to form the geometric shapes */}
+        <div className="absolute inset-0">
           {particles.map((particle) => (
-            <ParticleNode
+            <MorphingParticleNode
               key={`p-${particle.id}`}
               particle={particle}
-              fieldScale={fieldScale}
+              progress={smoothProgress}
+              breakpoints={BREAKPOINTS}
             />
           ))}
-        </motion.div>
+        </div>
 
-        {/* ── Crystal Sphere (scales independently, stays at center) ── */}
+        {/* ── 2. The Core Crystal Sphere ── */}
+        {/* This represents the initial state before shattering, and the final state after collapse */}
         <motion.div
           style={{
-            scale: orbScale,
-            opacity: orbOpacity,
+            scale: coreScale,
+            opacity: coreOpacity,
             position: 'absolute',
           }}
           className="flex items-center justify-center"
@@ -336,8 +308,7 @@ export function ConnectionOrb() {
               width: '20rem',
               height: '20rem',
               borderRadius: '50%',
-              background:
-                'radial-gradient(circle, rgba(255,255,255,0.06) 0%, rgba(200,210,240,0.03) 45%, transparent 70%)',
+              background: 'radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(200,210,240,0.04) 40%, transparent 70%)',
               filter: 'blur(20px)',
               pointerEvents: 'none',
             }}
@@ -347,21 +318,18 @@ export function ConnectionOrb() {
           <div
             className="relative w-32 h-32 rounded-full flex items-center justify-center pointer-events-none"
             style={{
-              background:
-                'radial-gradient(circle at 35% 28%, rgba(255,255,255,0.18) 0%, rgba(240,244,255,0.06) 45%, rgba(200,210,240,0.02) 70%, transparent 85%)',
+              background: 'radial-gradient(circle at 35% 28%, rgba(255,255,255,0.18) 0%, rgba(240,244,255,0.06) 45%, rgba(200,210,240,0.02) 70%, transparent 85%)',
               border: '1px solid rgba(255,255,255,0.25)',
-              boxShadow:
-                '0 0 50px 12px rgba(255,255,255,0.06), 0 0 100px 30px rgba(200,210,240,0.04), inset 0 0 30px rgba(255,255,255,0.08), inset 0 -8px 20px rgba(200,210,240,0.05)',
+              boxShadow: '0 0 50px 12px rgba(255,255,255,0.06), 0 0 100px 30px rgba(200,210,240,0.04), inset 0 0 30px rgba(255,255,255,0.08), inset 0 -8px 20px rgba(200,210,240,0.05)',
               backdropFilter: 'blur(12px)',
               WebkitBackdropFilter: 'blur(12px)',
             }}
           >
-            {/* Inner specular highlight (top-left rim light) */}
+            {/* Inner specular highlight */}
             <div
               className="absolute top-[18%] left-[22%] w-4 h-4 rounded-full pointer-events-none"
               style={{
-                background:
-                  'radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.4) 40%, transparent 70%)',
+                background: 'radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.4) 40%, transparent 70%)',
                 filter: 'blur(1px)',
               }}
             />
@@ -371,23 +339,21 @@ export function ConnectionOrb() {
               className="w-2.5 h-2.5 rounded-full pointer-events-none"
               style={{
                 background: 'white',
-                boxShadow:
-                  '0 0 8px 3px rgba(255,255,255,0.9), 0 0 20px 6px rgba(255,255,255,0.4)',
+                boxShadow: '0 0 8px 3px rgba(255,255,255,0.9), 0 0 20px 6px rgba(255,255,255,0.4)',
               }}
             />
 
-            {/* Subtle bottom-right shadow for depth */}
+            {/* Subtle bottom shadow */}
             <div
               className="absolute bottom-[15%] right-[18%] w-8 h-8 rounded-full pointer-events-none"
               style={{
-                background:
-                  'radial-gradient(circle, rgba(150,170,210,0.15) 0%, transparent 70%)',
+                background: 'radial-gradient(circle, rgba(150,170,210,0.15) 0%, transparent 70%)',
                 filter: 'blur(4px)',
               }}
             />
           </div>
 
-          {/* Perception ripple rings */}
+          {/* Perception ripple rings (Energy building before the shatter) */}
           <motion.div
             style={{
               scale: rippleScale,
