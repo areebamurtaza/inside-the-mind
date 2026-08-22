@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+@theme {
+  --color-void: #050508;
+  --color-fg-primary: #ededf0;
+  --color-fg-muted: #8a8a98;
+  --color-fg-subtle: #4f4f60;
+  --color-accent-violet: #8b5cf6;
+  --color-accent-cyan: #38bdf8;
+
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --letter-spacing-ultra-wide: 0.25em;
+  --letter-spacing-tight-display: -0.03em;
+}
+
+:root {
+  --bg-void: #050508;
+  --fg-primary: #ededf0;
+  --fg-muted: #8a8a98;
+  --fg-subtle: #4f4f60;
+  --accent-violet: #8b5cf6;
+  --accent-cyan: #38bdf8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+ 
+}
+
+html, body {
+  background-color: #050508 !important;
+  color: #ededf0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Fluid Typography Scaled Specifically to Fit Laptops (1280px-1536px), Desktops & Mobile */
+.text-fluid-hero {
+  font-size: clamp(1.85rem, 3.8vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  padding-left: 0.05em;
+  padding-right: 0.05em;
+}
+
+.text-fluid-section {
+  font-size: clamp(1.45rem, 2.8vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  padding-left: 0.05em;
+  padding-right: 0.05em;
+}
+
+.text-fluid-body {
+  font-size: clamp(0.85rem, 1vw, 1rem);
+  line-height: 1.65;
+}
+
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.glass-organic {
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01) 70%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), inset 0 0 16px 0 rgba(255, 255, 255, 0.05);
+}
+
+.glass-interactive {
+  background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 80%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), inset 0 0 12px 0 rgba(255, 255, 255, 0.04);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-interactive:hover {
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.12), rgba(139, 92, 246, 0.08) 80%);
+  border-color: rgba(139, 92, 246, 0.4);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 40px -10px rgba(139, 92, 246, 0.3), inset 0 0 20px 0 rgba(255, 255, 255, 0.1);
+}
+
+.glow-violet {
+  box-shadow: 0 0 25px -4px rgba(139, 92, 246, 0.4);
+}
+
+.glow-cyan {
+  box-shadow: 0 0 25px -4px rgba(56, 189, 248, 0.4);
+}
+
+.glow-pink {
+  box-shadow: 0 0 25px -4px rgba(244, 114, 182, 0.4);
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+@keyframes morphBlob {
+  0%, 100% {
+    border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+    transform: rotate(0deg);
+  }
+  33% {
+    border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%;
+    transform: rotate(120deg);
+  }
+  66% {
+    border-radius: 70% 30% 50% 50% / 30% 40% 60% 70%;
+    transform: rotate(240deg);
+  }
+}
+
+.animate-morph-blob {
+  animation: morphBlob 14s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
