@@ -168,10 +168,10 @@ export function CardArcCarousel() {
                   transformStyle: 'preserve-3d',
                   transformOrigin: 'center center',
                 }}
-                className={`absolute w-[240px] sm:w-[270px] h-[310px] sm:h-[340px] rounded-3xl p-5 border flex flex-col justify-between backdrop-blur-xl transition-shadow cursor-pointer ${
+                className={`absolute w-[240px] sm:w-[270px] h-[310px] sm:h-[340px] rounded-3xl p-5 border flex flex-col justify-between backdrop-blur-2xl transition-colors duration-300 cursor-pointer ${
                   isCenter
-                    ? 'bg-void/85 border-white/25 shadow-[0_20px_50px_-10px_rgba(139,92,246,0.35)] z-30'
-                    : 'bg-void/60 border-white/10 shadow-lg z-10 hover:border-white/20'
+                    ? 'bg-white/[0.06] border-white/20 shadow-[0_20px_50px_-10px_rgba(139,92,246,0.35)] z-30'
+                    : 'bg-white/[0.02] border-white/10 shadow-lg z-10 hover:border-white/20 hover:bg-white/[0.04]'
                 }`}
               >
                 {/* Ambient Card Specular Glare Glow */}
