@@ -262,3 +262,136 @@ export function MindOrb() {
     </div>
   );
 }
+
+// ── Locked State Replica for the Rebirth Loop ───────────────────────────────────
+// This component provides the exact visual of the starting MindOrb, but without
+// any scroll-driven physics. It uses continuous CSS loops for the spinning/morphing.
+export function LockedMindOrb({ 
+  opacity, 
+  scale 
+}: { 
+  opacity: MotionValue<number>; 
+  scale: MotionValue<number>; 
+}) {
+  const mounted = useIsMounted();
+  const stars: StarParticle[] = useMemo(() => {
+    const starList: StarParticle[] = [];
+    const colors = ['#ffffff', '#f8fafc', '#e2e8f0', '#cbd5e1', '#94a3b8', '#38bdf8', '#c084fc', '#f472b6'];
+
+    for (let i = 0; i < 75; i++) {
+      const armAngle = (i % 3) * ((2 * Math.PI) / 3);
+      const distance = 25 + i * 2.4;
+      const angle = armAngle + i * 0.12;
+      const scatter = (seededRandom(i * 1.3) - 0.5) * 20;
+
+      starList.push({
+        id: i,
+        galaxy: 'alpha',
+        originX: Math.cos(angle) * distance + scatter,
+        originY: Math.sin(angle) * (distance * 0.55) + scatter,
+        splashX: 0, splashY: 0,
+        size: seededRandom(i * 4.1) * 2.5 + 1.2,
+        color: colors[i % colors.length],
+        opacity: seededRandom(i * 5.3) * 0.7 + 0.3,
+        speed: 1,
+      });
+    }
+
+    for (let i = 75; i < 150; i++) {
+      const armAngle = (i % 3) * ((2 * Math.PI) / 3);
+      const distance = 15 + (i - 75) * 1.8;
+      const angle = armAngle + (i - 75) * 0.08;
+      const scatter = (seededRandom(i * 2.4) - 0.5) * 15;
+
+      starList.push({
+        id: i,
+        galaxy: 'beta',
+        originX: Math.cos(angle) * distance + scatter,
+        originY: Math.sin(angle) * (distance * 0.65) + scatter,
+        splashX: 0, splashY: 0,
+        size: seededRandom(i * 5.2) * 2.5 + 1.2,
+        color: colors[i % colors.length],
+        opacity: seededRandom(i * 6.3) * 0.7 + 0.3,
+        speed: 1,
+      });
+    }
+    return starList;
+  }, []);
+
+  if (!mounted) return null;
+
+  return (
+    <motion.div
+      style={{ opacity, scale }}
+      className="absolute inset-0 flex items-center justify-center pointer-events-none"
+    >
+      <div className="relative w-[420px] h-[420px] sm:w-[560px] sm:h-[560px] flex items-center justify-center pointer-events-none">
+        
+        {/* Ambient Atmospheric Glow */}
+        <div className="absolute inset-10 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.06)_0%,rgba(139,92,246,0.05)_40%,transparent_70%)] blur-2xl pointer-events-none" />
+
+        {/* Central Core - Locked as a perfect sphere to match scroll progress 0 */}
+        <div
+          className="absolute w-24 h-24 sm:w-32 sm:h-32 rounded-full border border-white/40 bg-gradient-to-tr from-white/20 via-violet-500/20 to-cyan-400/20 shadow-[0_0_45px_12px_rgba(255,255,255,0.3),inset_0_0_20px_rgba(255,255,255,0.6)] backdrop-blur-lg flex items-center justify-center pointer-events-none"
+        >
+          {/* Inner Specular Point */}
+          <div className="w-3 h-3 rounded-full bg-white shadow-[0_0_16px_6px_#ffffff]" />
+        </div>
+
+        {/* Galaxy Alpha Spiral Star Stream */}
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ duration: 60, repeat: Infinity, ease: 'linear' }}
+          className="absolute inset-0 flex items-center justify-center pointer-events-none"
+        >
+          {stars.filter((s) => s.galaxy === 'alpha').map((star) => (
+            <div
+              key={`star-alpha-${star.id}`}
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                transform: `translate(${star.originX}px, ${star.originY}px)`,
+                width: `${star.size.toFixed(2)}px`,
+                height: `${star.size.toFixed(2)}px`,
+                backgroundColor: star.color,
+                opacity: star.opacity,
+                boxShadow: `0 0 ${(star.size * 2).toFixed(2)}px ${star.color}`,
+                borderRadius: '50%',
+                marginLeft: -star.size / 2,
+                marginTop: -star.size / 2,
+              }}
+            />
+          ))}
+        </motion.div>
+
+        {/* Galaxy Beta Spiral Star Stream */}
+        <motion.div
+          animate={{ rotate: -360 }}
+          transition={{ duration: 80, repeat: Infinity, ease: 'linear' }}
+          className="absolute inset-0 flex items-center justify-center pointer-events-none"
+        >
+          {stars.filter((s) => s.galaxy === 'beta').map((star) => (
+            <div
+              key={`star-beta-${star.id}`}
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                transform: `translate(${star.originX}px, ${star.originY}px)`,
+                width: `${star.size.toFixed(2)}px`,
+                height: `${star.size.toFixed(2)}px`,
+                backgroundColor: star.color,
+                opacity: star.opacity,
+                boxShadow: `0 0 ${(star.size * 2).toFixed(2)}px ${star.color}`,
+                borderRadius: '50%',
+                marginLeft: -star.size / 2,
+                marginTop: -star.size / 2,
+              }}
+            />
+          ))}
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+}

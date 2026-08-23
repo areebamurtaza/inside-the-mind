@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { motion, useScroll, useTransform, useSpring, MotionValue } from 'motion/react';
 import { useIsMounted } from '@/lib/animations';
+import { LockedMindOrb } from '@/components/orb/MindOrb';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 interface MorphParticle {
@@ -219,19 +220,19 @@ export function ConnectionOrb() {
   const coreScale = useTransform(
     smoothProgress,
     [0, 0.15, 0.25, 0.28, 0.9, 0.95, 1],
-    [1, 1.08, 1.25, 0,    0,   0.4,  1]
+    [1, 1.08, 1.25, 0,    0,   0,    0]
   );
 
   const coreOpacity = useTransform(
     smoothProgress,
     [0, 0.18, 0.25, 0.28, 0.9, 0.95, 1],
-    [1, 1,    1,    0,    0,   0.8,  1]
+    [1, 1,    1,    0,    0,   0,    0]
   );
 
   const orbGlow = useTransform(
     smoothProgress,
     [0, 0.15, 0.28, 0.9, 1],
-    [0.4, 0.7, 0, 0, 0.4]
+    [0.4, 0.7, 0, 0, 0]
   );
 
   // Orb X/Y positioning — dances left/right to stay in the negative space of each section's grid
@@ -254,6 +255,11 @@ export function ConnectionOrb() {
 
   const ripple2Scale = useTransform(smoothProgress, [0.1, 0.25, 0.28], [0.5, 3.4, 0.5]);
   const ripple2Opacity = useTransform(smoothProgress, [0.12, 0.2, 0.27], [0, 0.3, 0]);
+
+  // ── Rebirth State (The Original MindOrb Loop) ──
+  // The moment the particle system collapses at 95%, the original MindOrb fades in.
+  const rebirthOpacity = useTransform(smoothProgress, [0.93, 0.98, 1], [0, 1, 1]);
+  const rebirthScale = useTransform(smoothProgress, [0.93, 1], [0.2, 1]);
 
   // SVG canvas size — large enough to prevent clipping
   const CANVAS_SIZE = 1000;
@@ -382,6 +388,10 @@ export function ConnectionOrb() {
             }}
           />
         </motion.div>
+
+          {/* ── 3. The Rebirth Replica (Loop to Page 1) ── */}
+          {/* This stays invisible until the very end, completing the visual loop back to the start */}
+          <LockedMindOrb opacity={rebirthOpacity} scale={rebirthScale} />
         </div>
       </motion.div>
     </div>
